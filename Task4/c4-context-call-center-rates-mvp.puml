@@ -1,0 +1,17 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+Person(operator, "Оператор кол-центра")
+System(callCenter, "Кол-центр (внутренний)")
+System_Ext(partner, "Партнёрский кол-центр")
+
+System(rate, "Сервис ставок")
+System(integration, "Интеграционный сервис")
+
+Rel(operator, callCenter, "Работает")
+Rel(callCenter, rate, "API")
+
+Rel(rate, integration, "Экспорт данных")
+Rel(integration, partner, "SFTP")
+
+@enduml
