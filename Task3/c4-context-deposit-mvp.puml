@@ -1,0 +1,44 @@
+@startuml C4_Context_Deposit_MVP
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title Deposit Opening MVP - Context Diagram
+
+Person(client, "Клиент", "Физическое лицо")
+
+System(website, "Сайт банка", "Подача заявок (неавторизованные клиенты)")
+System(ib, "Интернет-банк", "Канал для авторизованных клиентов")
+
+System(depositService, "Сервис заявок на депозиты", "Управление заявками и статусами")
+System(rateService, "Сервис ставок", "Хранение и выдача ставок")
+
+System_Ext(abs, "АБС", "Core Banking System")
+System_Ext(callCenter, "Кол-центр", "Обработка лидов")
+System_Ext(sms, "SMS сервис", "Отправка уведомлений")
+
+Person_Ext(depositBack, "Бэк-офис депозитов")
+Person_Ext(creditBack, "Бэк-офис кредитов")
+
+' --- Relations ---
+Rel(client, website, "Просмотр / подача заявки")
+Rel(client, ib, "Работа с депозитами")
+
+Rel(website, rateService, "Получает ставки")
+Rel(ib, rateService, "Получает ставки")
+
+Rel(website, depositService, "Создаёт заявку")
+Rel(ib, depositService, "Создаёт заявку")
+
+Rel(depositService, callCenter, "Передаёт лиды")
+Rel(depositService, abs, "Передаёт заявки / статусы")
+
+Rel(abs, depositBack, "Работа сотрудников")
+Rel(abs, creditBack, "Согласование ставок")
+
+Rel(depositService, sms, "Отправка уведомлений")
+Rel(sms, client, "SMS")
+
+Rel(depositBack, rateService, "Управляет ставками")
+Rel(creditBack, rateService, "Согласует ставки")
+
+@enduml

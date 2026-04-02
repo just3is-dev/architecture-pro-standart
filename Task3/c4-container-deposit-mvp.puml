@@ -1,0 +1,77 @@
+@startuml C4_Container_Deposit_MVP
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title Deposit Opening MVP - Container Diagram
+
+Person(client, "Клиент")
+
+' --- Website ---
+System_Boundary(websiteSystem, "Сайт") {
+    Container(web_ui, "Web UI", "React/Next.js", "Интерфейс сайта")
+    Container(web_api, "Backend API", "Node.js / Java", "API сайта")
+}
+
+' --- Internet Bank ---
+System_Boundary(ibSystem, "Интернет-банк") {
+    Container(ib_ui, "Web UI", "Web", "Интерфейс клиента")
+    Container(ib_bff, "Backend (BFF)", "Java / .NET", "Бизнес-логика")
+    Container(sms_module, "SMS модуль", "Internal", "Подтверждение операций")
+}
+
+' --- Deposit Service ---
+System_Boundary(depositSystem, "Сервис заявок") {
+    Container(deposit_api, "Deposit API", "Java / Spring", "Обработка заявок")
+    ContainerDb(deposit_db, "Deposit DB", "PostgreSQL", "Заявки")
+}
+
+' --- Rate Service ---
+System_Boundary(rateSystem, "Сервис ставок") {
+    Container(rate_api, "Rate API", "Java / Spring", "Выдача ставок")
+    ContainerDb(rate_db, "Rate DB", "PostgreSQL", "Ставки")
+}
+
+' --- SMS ---
+System_Boundary(smsSystem, "SMS сервис") {
+    Container(sms_api, "SMS API", "Service", "Отправка SMS")
+}
+
+' --- ABS ---
+System_Boundary(absSystem, "АБС") {
+    Container(abs_ui, "UI сотрудника", "Internal", "Работа сотрудников")
+    Container(abs_core, "Модуль депозитов", "Core", "Обработка депозитов")
+    ContainerDb(abs_db, "Oracle DB", "Oracle", "Основные данные")
+}
+
+' --- External ---
+System_Ext(callCenter, "Кол-центр", "CRM система")
+System_Ext(sms_gateway, "SMS шлюз", "Внешний провайдер")
+
+' --- Relations ---
+Rel(client, web_ui, "Использует")
+Rel(client, ib_ui, "Использует")
+
+Rel(web_ui, web_api, "HTTP")
+Rel(web_api, rate_api, "Получает ставки")
+Rel(web_api, deposit_api, "Создаёт заявку")
+
+Rel(ib_ui, ib_bff, "HTTP")
+Rel(ib_bff, rate_api, "Получает ставки")
+Rel(ib_bff, deposit_api, "Создаёт заявку")
+Rel(ib_bff, sms_module, "Подтверждение")
+
+Rel(deposit_api, deposit_db, "Читает/пишет")
+Rel(rate_api, rate_db, "Читает/пишет")
+
+Rel(deposit_api, callCenter, "Передаёт заявки")
+Rel(deposit_api, abs_core, "Синхронизация")
+
+Rel(abs_ui, abs_core, "Работа сотрудников")
+Rel(abs_core, abs_db, "Читает/пишет")
+
+Rel(rate_api, abs_core, "Подтверждение ставок")
+
+Rel(deposit_api, sms_api, "Отправка уведомлений")
+Rel(sms_api, sms_gateway, "Интеграция")
+
+@enduml

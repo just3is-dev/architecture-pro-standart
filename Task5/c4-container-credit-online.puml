@@ -1,0 +1,78 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(client, "Клиент")
+Person(lead, "Потенциальный клиент")
+Person(employee, "Сотрудник отделения")
+
+System_Boundary(siteBoundary, "Сайт банка") {
+  Container(siteUi, "Web UI", "React/PHP", "Форма кредитной заявки")
+  Container(siteApi, "Site Backend", "PHP", "API сайта для кредитной заявки")
+}
+
+System_Boundary(ibBoundary, "Интернет-банк") {
+  Container(ibUi, "Web UI", "ASP.NET MVC", "Подача заявки, показ предодобренных предложений")
+  Container(ibBff, "IB Backend/BFF", ".NET Framework", "Интеграция с сервисом кредитных заявок")
+}
+
+System_Boundary(appBoundary, "Сервис кредитных заявок") {
+  Container(appApi, "Credit Application API", "Java/Spring Boot", "Единый API для каналов")
+  Container(orchestrator, "Decision Orchestrator", "Java/Spring Boot", "Предварительное решение и маршрутизация")
+  Container(statusModule, "Status Module", "Java/Spring Boot", "Статусы и жизненный цикл заявки")
+  ContainerDb(appDb, "Credit Application DB", "PostgreSQL", "Заявки, решения, идентификаторы")
+}
+
+System_Boundary(scoringBoundary, "Система кредитного скоринга") {
+  Container(scoreApi, "Scoring API", "Python/Flask", "Расчёт предварительного решения")
+  ContainerDb(scoreDb, "Scoring DB", "PostgreSQL", "Модели и скоринговые данные")
+}
+
+System_Boundary(conveyorBoundary, "Кредитный конвейер") {
+  Container(conveyorApi, "Conveyor API", "Camunda/Java", "Создание и ведение кредитных кейсов")
+  Container(conveyorBp, "BPM Process", "Camunda", "Standard/Fast-track сценарии")
+  ContainerDb(conveyorDb, "Conveyor DB", "Oracle", "Данные процесса и статусы")
+}
+
+System_Boundary(absBoundary, "АБС") {
+  Container(absClient, "ABS Client", "Delphi", "Работа менеджера отделения")
+  ContainerDb(absDb, "ABS DB", "Oracle", "Операционный учёт")
+}
+
+System_Boundary(smsBoundary, "SMS сервис") {
+  Container(smsApi, "SMS API", "Java/.NET", "Отправка SMS-уведомлений")
+}
+
+System_Ext(bki, "БКИ", "Внешнее бюро кредитных историй")
+System_Ext(smsGateway, "SMS-шлюз оператора", "Внешний телеком-оператор")
+
+Rel(client, ibUi, "Подаёт заявку, подтверждает действие")
+Rel(lead, siteUi, "Подаёт заявку")
+Rel(employee, absClient, "Продолжает обработку заявки")
+
+Rel(siteUi, siteApi, "HTTPS")
+Rel(siteApi, appApi, "Создание заявки", "HTTPS/REST")
+
+Rel(ibUi, ibBff, "HTTPS")
+Rel(ibBff, appApi, "Создание заявки / получение статусов", "HTTPS/REST")
+
+Rel(appApi, orchestrator, "Запуск процесса решения")
+Rel(orchestrator, scoreApi, "Запрос предварительного решения", "HTTPS/REST")
+Rel(scoreApi, scoreDb, "Чтение/запись")
+Rel(scoreApi, bki, "Запрос кредитной истории", "HTTPS/REST")
+
+Rel(orchestrator, conveyorApi, "Передача заявки в конвейер", "HTTPS/REST")
+Rel(conveyorApi, conveyorBp, "Запуск BPM процесса")
+Rel(conveyorBp, conveyorDb, "Чтение/запись")
+
+Rel(conveyorApi, statusModule, "Статусы/финальное решение", "HTTPS/REST")
+Rel(statusModule, appDb, "Чтение/запись статусов")
+Rel(orchestrator, appDb, "Чтение/запись заявки")
+Rel(appApi, appDb, "Чтение/запись")
+
+Rel(statusModule, smsApi, "Отправка уведомлений", "HTTPS/REST")
+Rel(smsApi, smsGateway, "SMS")
+
+Rel(absClient, conveyorApi, "Открытие существующей заявки", "Backend integration")
+Rel(absClient, absDb, "Операционный учёт")
+
+@enduml

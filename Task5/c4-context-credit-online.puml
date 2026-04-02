@@ -1,0 +1,31 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+Person(client, "Клиент", "Действующий клиент интернет-банка")
+Person(lead, "Потенциальный клиент", "Новый клиент сайта")
+Person(employee, "Сотрудник отделения", "Продолжает обработку заявки в отделении")
+
+System(site, "Сайт банка", "Подача кредитной заявки")
+System(ib, "Интернет-банк", "Подача кредитной заявки и предодобренные предложения")
+System(creditApp, "Сервис кредитных заявок", "Оркестрация заявок и статусов")
+System(conveyor, "Кредитный конвейер", "Основной процесс рассмотрения заявки")
+System(scoring, "Система кредитного скоринга", "Предварительное решение по заявке")
+System(abs, "АБС", "Работа сотрудников отделения")
+System(sms, "SMS сервис", "Уведомления клиентов")
+
+System_Ext(bki, "Бюро кредитных историй", "Внешняя система")
+
+Rel(client, ib, "Просматривает предложение и подаёт заявку")
+Rel(lead, site, "Подаёт заявку")
+Rel(employee, abs, "Работает с заявкой")
+
+Rel(site, creditApp, "Создание онлайн-заявки", "HTTPS/REST")
+Rel(ib, creditApp, "Создание заявки, получение статусов", "HTTPS/REST")
+Rel(creditApp, scoring, "Запрос предварительного решения", "HTTPS/REST")
+Rel(scoring, bki, "Запрос кредитной истории", "HTTPS/REST")
+Rel(creditApp, conveyor, "Передача заявки в обработку", "HTTPS/REST")
+Rel(abs, conveyor, "Продолжение/сопровождение заявки", "Интеграция backend")
+Rel(creditApp, sms, "Отправка SMS-уведомлений", "HTTPS/REST")
+Rel_Back(conveyor, creditApp, "Статусы и итоговое решение")
+
+@enduml

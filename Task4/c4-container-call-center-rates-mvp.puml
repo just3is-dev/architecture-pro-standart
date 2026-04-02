@@ -1,0 +1,22 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+System_Boundary(rateSystem, "Rate Service") {
+  Container(rate_api, "API", "REST", "Ставки")
+  Container(rate_export, "Export Module", "Batch", "Формирование файлов")
+}
+
+System_Boundary(integrationSystem, "Integration Service") {
+  Container(sftp_client, "SFTP Client", "Batch", "Передача файлов")
+  Container(scheduler, "Scheduler", "Cron", "Запуск задач")
+}
+
+System(callCenter, "Кол-центр")
+System_Ext(partner, "Партнёр")
+
+Rel(callCenter, rate_api, "Получает ставки")
+Rel(rate_export, sftp_client, "Передаёт файл")
+Rel(scheduler, rate_export, "Запуск")
+Rel(sftp_client, partner, "SFTP")
+
+@enduml

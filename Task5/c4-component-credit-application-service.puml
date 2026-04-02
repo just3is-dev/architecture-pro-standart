@@ -1,0 +1,53 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Credit Online - Components (Credit Application Service)
+
+Person(customer, "Клиент / потенциальный клиент")
+
+Container_Boundary(channels, "Клиентские каналы") {
+  Container(site, "Сайт", "PHP + React", "Подача кредитной заявки")
+  Container(ib, "Интернет-банк", ".NET", "Подача заявки и просмотр предложений")
+}
+
+Container_Boundary(casBoundary, "Сервис кредитных заявок") {
+  Component(api, "Credit Application API", "REST Controller", "Точка входа для сайта и интернет-банка")
+  Component(validator, "Validation Component", "Service", "Проверка полноты и корректности данных заявки")
+  Component(orchestrator, "Decision Orchestrator", "Service", "Оркестрация предварительного решения и маршрута обработки")
+  Component(scoringClient, "Scoring Client", "Adapter", "Интеграция с системой скоринга")
+  Component(conveyorClient, "Conveyor Client", "Adapter", "Интеграция с кредитным конвейером")
+  Component(statusManager, "Status Manager", "Domain Service", "Ведение статусов и жизненного цикла заявки")
+  Component(notification, "Notification Component", "Service", "Отправка SMS-уведомлений по ключевым статусам")
+  ComponentDb(appDb, "Credit Application DB", "PostgreSQL", "Заявки, решения, корреляционные ID")
+}
+
+Container(scoring, "Система скоринга", "Python/Flask", "Предварительный скоринг")
+Container(conveyor, "Кредитный конвейер", "Camunda", "Основной кредитный процесс")
+Container(smsService, "SMS сервис", "Internal Service", "Отправка SMS")
+
+Rel(customer, site, "Подаёт заявку")
+Rel(customer, ib, "Подаёт заявку / подтверждает действие")
+
+Rel(site, api, "Создание заявки", "HTTPS/REST")
+Rel(ib, api, "Создание заявки и запрос статуса", "HTTPS/REST")
+
+Rel(api, validator, "Проверка данных")
+Rel(api, orchestrator, "Запуск обработки")
+Rel(api, statusManager, "Запрос/обновление статуса")
+
+Rel(orchestrator, scoringClient, "Запрос предварительного решения")
+Rel(scoringClient, scoring, "REST API")
+
+Rel(orchestrator, conveyorClient, "Передача заявки в процесс")
+Rel(conveyorClient, conveyor, "REST API")
+
+Rel(statusManager, notification, "Событие изменения статуса")
+Rel(notification, smsService, "Отправка SMS", "REST API")
+
+Rel(api, appDb, "Чтение/запись")
+Rel(orchestrator, appDb, "Чтение/запись")
+Rel(statusManager, appDb, "Чтение/запись")
+
+Rel_Back(conveyor, statusManager, "Итоговые статусы/решения")
+
+@enduml
